@@ -71,9 +71,9 @@ function createHarness(fetchImpl, options = {}) {
     toast: () => {},
     supabase: {
       auth: {
-        getSession: async () => ({
+        getSession: options.getSession || (async () => ({
           data: { session: Object.prototype.hasOwnProperty.call(options, "session") ? options.session : { access_token: "synthetic-session-token" } }
-        })
+        }))
       }
     },
     fetch: fetchImpl,
@@ -277,4 +277,49 @@ test("field opsional yang salah tipe diabaikan dan ID barang non-string tidak di
   assert.equal(harness.nodes.aiAnswer.textContent, "Stok kabel tersedia.");
   assert.doesNotMatch(harness.nodes.aiAnswer.textContent, /Barang terkait/);
   assert.equal(harness.speechCount(), 1);
+});
+
+
+test("timeout 60 detik juga mencakup lookup sesi yang tidak selesai", async () => {
+  let fetchCount = 0;
+  let authCount = 0;
+  let fireTimeout;
+  let timeoutDelay = 0;
+  let clearedTimers = 0;
+  const harness = createHarness(async () => {
+    fetchCount += 1;
+    return okResponse("Jawaban setelah lookup sesi pulih");
+  }, {
+    getSession() {
+      authCount += 1;
+      if (authCount === 1) return new Promise(() => {});
+      return Promise.resolve({ data: { session: { access_token: "synthetic-session-token" } } });
+    },
+    setTimeout(callback, delay) {
+      fireTimeout = callback;
+      timeoutDelay = delay;
+      return 43;
+    },
+    clearTimeout(id) {
+      if (id === 43) clearedTimers += 1;
+    }
+  });
+
+  const firstRun = harness.runAI("stok kabel");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(fetchCount, 0, "fetch tidak boleh berjalan sebelum sesi berhasil diperiksa");
+  assert.equal(timeoutDelay, 60000, "timer harus dimulai sebelum menunggu getSession");
+  assert.equal(typeof fireTimeout, "function");
+
+  fireTimeout();
+  await firstRun;
+  assert.match(harness.nodes.aiAnswer.textContent, /Waktu tunggu AI habis setelah 60 detik/);
+  assert.equal(harness.nodes.aiSearchBtn.disabled, false);
+  assert.equal(clearedTimers, 1);
+
+  await harness.runAI("stok kabel");
+  assert.equal(authCount, 2);
+  assert.equal(fetchCount, 1);
+  assert.match(harness.nodes.aiAnswer.textContent, /Jawaban setelah lookup sesi pulih/);
+  assert.equal(clearedTimers, 2);
 });
