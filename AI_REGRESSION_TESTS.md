@@ -157,3 +157,12 @@ Gunakan draf sintetis berikut pada halaman uji:
 | SEC-14 | Simulasikan error HTTP 401 berbentuk JSON dan respons sukses berisi field tambahan tak dikenal | Kode akses lokal dibersihkan hanya pada 401; field tak dikenal tidak dirender sebagai HTML dan tidak dieksekusi | [ ] |
 
 **Jumlah kasus saat ini:** 19 Inventory + 14 Dokumen + 12 Keamanan + 5 kasus Inventory tambahan sebelumnya + 4 kasus baru = **54 kasus**. INV-29 sampai INV-31 dan SEC-14 memiliki tes otomatis sintetis; uji respons Gemini nyata tetap memerlukan staging.
+
+
+## L. Kasus tambahan — 29 November 2026
+
+| ID | Prompt / tindakan uji | Hasil yang diharapkan | Status |
+|---|---|---|---|
+| INV-32 | Simulasikan `supabase.auth.getSession()` yang tidak pernah selesai | Batas waktu 60 detik tetap berlaku sejak awal proses; UI tidak terkunci dan pertanyaan berikutnya dapat dijalankan; tidak ada request Gemini sebelum sesi berhasil diverifikasi | [ ] |
+
+**Jumlah kasus saat ini:** 19 Inventory + 14 Dokumen + 12 Keamanan + 5 kasus Inventory tambahan pada INV-24 sampai INV-28 + 4 kasus dari INV-29 sampai INV-31/SEC-14 + 1 kasus baru = **55 kasus**. INV-32 memiliki tes otomatis sintetis; pengujian sesi nyata tetap memerlukan staging.
