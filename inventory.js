@@ -518,14 +518,22 @@ async function runAI(question){
  inventoryAIRequestInFlight=true;
  let timeoutId=null;
  try{
-  const auth=await supabase.auth.getSession();
-  const current=auth?.data?.session;
-  if(!current?.access_token)throw new Error("Sesi login berakhir. Silakan login kembali.");
   if(typeof AbortController!=="function")throw new Error("Browser belum mendukung pembatasan waktu permintaan AI. Perbarui browser lalu coba lagi.");
   const controller=new AbortController();
-  timeoutId=setTimeout(()=>controller.abort(),INVENTORY_AI_REQUEST_TIMEOUT_MS);
-  const response=await fetch(AI_FUNCTION_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+current.access_token,"x-ai-access-code":accessCode},body:JSON.stringify({question:query}),signal:controller.signal});
-  const data=await readInventoryAIResponse(response);
+  const timeoutPromise=new Promise((_,reject)=>{
+   timeoutId=setTimeout(()=>{
+    const error=new Error("Waktu tunggu AI habis setelah 60 detik. Periksa koneksi lalu coba lagi.");
+    error.name="AbortError";
+    try{controller.abort();}catch(_){}
+    reject(error);
+   },INVENTORY_AI_REQUEST_TIMEOUT_MS);
+  });
+  const auth=await Promise.race([supabase.auth.getSession(),timeoutPromise]);
+  const current=auth?.data?.session;
+  if(!current?.access_token)throw new Error("Sesi login berakhir. Silakan login kembali.");
+  const response=await Promise.race([fetch(AI_FUNCTION_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+current.access_token,"x-ai-access-code":accessCode},body:JSON.stringify({question:query}),signal:controller.signal}),timeoutPromise]);
+  const data=await Promise.race([readInventoryAIResponse(response),timeoutPromise]);
+  if(timeoutId!==null){clearTimeout(timeoutId);timeoutId=null;}
   answer.textContent=formatInventoryAnswerDates(data.answer)+(data.suggestion?"\n\nSaran: "+formatInventoryAnswerDates(data.suggestion):"");
   const ids=new Set(data.matched_item_ids);
   const found=items.filter(i=>ids.has(i.id));
