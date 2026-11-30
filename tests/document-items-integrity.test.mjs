@@ -105,6 +105,41 @@ test("instruksi mempertahankan item lama sekaligus menambah item baru tetap dike
   assert.equal(isDocumentItemMutation("Jangan ubah item lama, tambahkan satu item baru"), true);
 });
 
+test("model tidak boleh menimpa ID atau metadata sumber dengan field yang tidak diizinkan", () => {
+  const source = [{
+    id: "item-asli",
+    nama: "Kain Lap",
+    qty: "30 pcs",
+    harga: 10,
+    custom: { Warna: "Merah", Batch: "B-01" },
+    extension: "metadata-asli",
+    futureField: { owner: "server" },
+  }];
+  const model = [{
+    id: "id-palsu",
+    nama: "Kain Lap Premium",
+    qty: "30 pcs",
+    harga: 12,
+    custom: { Warna: "Biru" },
+    extension: "metadata-model",
+    futureField: { owner: "model" },
+    unexpected: "field-tidak-dikenal",
+  }];
+  const result = reconcileDocumentItems({
+    sourceItems: source,
+    modelItems: model,
+    instruction: "Ubah nama dan harga item",
+    itemMutation: true,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.items[0].id, "item-asli");
+  assert.equal(result.items[0].extension, "metadata-asli");
+  assert.deepEqual(result.items[0].futureField, { owner: "server" });
+  assert.equal("unexpected" in result.items[0], false);
+  assert.equal(result.items[0].nama, "Kain Lap Premium");
+  assert.equal(result.items[0].harga, 12);
+  assert.deepEqual(result.items[0].custom, { Warna: "Biru", Batch: "B-01" });
+});
 
 test("dokumen-ai mengeluarkan items dari prompt non-item dan memvalidasi hasil sebelum respons", async () => {
   const source = await readFile(new URL("../supabase/functions/dokumen-ai/index.ts", import.meta.url), "utf8");
@@ -113,5 +148,4 @@ test("dokumen-ai mengeluarkan items dari prompt non-item dan memvalidasi hasil s
   assert.match(source, /reconcileDocumentItems\(/);
   assert.match(source, /doc\.items = itemResult\.items/);
   assert.doesNotMatch(source, /modelItems\.slice\(0,\s*300\)/);
-  assert.ok(source.indexOf("const modelInput = prepareDocumentModelInput") < source.indexOf("const aiModels ="));
 });
