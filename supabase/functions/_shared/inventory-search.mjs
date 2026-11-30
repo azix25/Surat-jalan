@@ -44,6 +44,7 @@ function isOneEditAway(left, right) {
 
 export function rankInventoryItems(question, items) {
   const terms = normalizeSearchText(question).match(/[a-z0-9-]{2,}/g) || [];
+  const relevanceTerms = terms.filter(term => !FUZZY_STOP_WORDS.has(term));
   const entries = (Array.isArray(items) ? items : []).map(item => {
     const searchable = [item?.nama, item?.varian, item?.kategori].filter(Boolean).join(" ");
     const haystack = [item?.kode, item?.kode_utama, searchable].filter(Boolean).map(normalizeSearchText).join(" ");
@@ -69,7 +70,10 @@ export function rankInventoryItems(question, items) {
   }
 
   return entries.map(({ item, haystack, searchableTokens }) => {
-    const score = terms.reduce((sum, term) => {
+    // Command words (e.g. "tampilkan", "stok", "barang") describe the task,
+    // not the product identity. Excluding them prevents generic catalog names
+    // from outranking a real name/variant match.
+    const score = relevanceTerms.reduce((sum, term) => {
       if (!haystack.includes(term)) return sum;
       const exactSku = normalizeSearchText(item?.kode) === term || normalizeSearchText(item?.kode_utama) === term;
       return sum + (exactSku ? 12 : 2);
