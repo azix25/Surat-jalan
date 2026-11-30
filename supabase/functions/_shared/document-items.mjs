@@ -96,13 +96,16 @@ export function reconcileDocumentItems({ sourceItems, modelItems, instruction, i
     const original = isRecord(source[index]) ? source[index] : {};
     const originalCustom = isRecord(original.custom) ? original.custom : {};
     const modelCustom = isRecord(item.custom) ? item.custom : {};
-    const merged = { ...original, ...item };
-    if (Object.keys(originalCustom).length || Object.keys(modelCustom).length) {
-      merged.custom = { ...originalCustom, ...modelCustom };
-    }
+
+    // Accept only the documented editable item fields from Gemini. Unknown/source
+    // metadata (IDs, extension fields, and future fields) remains owned by the source.
+    const merged = { ...original };
     merged.nama = String(item.nama ?? original.nama ?? "").slice(0, 300);
     merged.qty = String(item.qty ?? original.qty ?? 0).slice(0, 80);
     merged.harga = Math.max(0, Number(item.harga ?? original.harga ?? 0) || 0);
+    if (Object.keys(originalCustom).length || Object.keys(modelCustom).length) {
+      merged.custom = { ...originalCustom, ...modelCustom };
+    }
     return merged;
   });
 
