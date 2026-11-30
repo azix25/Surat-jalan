@@ -285,3 +285,41 @@
 - HTTP 429 tidak dicoba ulang pada backend; klasifikasi kuota vs pembatasan per menit tetap memerlukan verifikasi pesan provider di staging.
 - File Edge Function di PR #7 adalah snapshot sumber yang disalin untuk review, bukan perubahan pada deployment aktif.
 - Tidak mengubah database/RPC, data pengguna, stok, transaksi, dokumen, akun, login, izin, secrets, atau konfigurasi produksi. Tidak ada merge, deployment, atau retraining.
+
+
+## Siklus 11 — 30 November 2026
+
+### Peningkatan baru pada ranking Inventory
+
+- Audit helper pencarian menemukan kata tugas seperti "tampilkan", "stok", "barang", dan "semua" ikut menambah skor relevansi exact, walaupun bukan identitas barang. Nama katalog generik seperti "Barang stok umum" dapat memperoleh skor hanya karena mengulang kata perintah, lalu mengalahkan kecocokan nama/varian yang lebih spesifik.
+- rankInventoryItems() kini mengecualikan daftar kata tugas bahasa Indonesia dari skor relevansi maupun koreksi fuzzy. Kata nama/varian dan SKU tetap dinilai; SKU masih mendapat bobot tertinggi jika cocok persis.
+- Menambahkan dua tes: kecocokan "Kabel Merah" harus mengalahkan item generik "Barang stok umum", dan pertanyaan yang hanya berisi kata tugas tidak boleh memberi skor palsu.
+
+### Peningkatan integritas item Dokumen
+
+- Audit reconcileDocumentItems() menemukan objek keluaran Gemini digabung memakai spread penuh. Walaupun prompt menetapkan skema item terbatas, field tambahan dari keluaran model masih dapat menimpa ID atau metadata sumber yang tidak dimaksudkan untuk diedit.
+- Rekonsiliasi kini hanya menerima field item yang memang dapat diedit sesuai kontrak (nama, qty, harga) serta merge per-key pada custom. ID, extension field, dan field masa depan tetap berasal dari sumber; key asing dari keluaran model tidak diterapkan.
+- Menambahkan satu tes regresi yang mensimulasikan model mengirim ID palsu, metadata pengganti, dan field tak dikenal; sumber harus tetap utuh sementara nama/harga/custom yang diminta tetap dapat diperbarui.
+
+### Validasi
+
+- GitHub Actions run #33 pada 30 November 2026: SUCCESS.
+- Total suite: 24 retry frontend + 7 JSON repair + 15 integritas item Dokumen + 8 pencarian typo Inventory + 14 retry backend + 6 timeout Dokumen = 74 tes otomatis, 74 lulus, 0 gagal.
+- node --check dokumen.js lulus; semua langkah workflow AI regression checks selesai sukses.
+- Run #33 menguji commit kode ffa485f52d15a1b19886e5ac7167e585d0f65d4f; pembaruan audit ini hanya dokumentasi.
+
+### Verifikasi baca-saja produksi dan koreksi temuan lama
+
+- Supabase inventory-ai masih ACTIVE v29, source SHA 9187824dc877f62d1c6d3f0f979f964b17b75ad3b3298625f64412cda4ec6b2d.
+- Supabase dokumen-ai masih ACTIVE v50, source SHA c0cf4193db4aed34601791c289e4e65c7e6ad06baee0eb09567cd65f2d3ce81b.
+- Kedua source ACTIVE masih memakai loop satu percobaan (attempt < 1 dan retry < 1); perbaikan retry/JSON repair pada branch PR #7 belum aktif di produksi.
+- Koreksi audit: source ACTIVE Inventory sebenarnya sudah membaca pack_size, mengirim isi_per_satuan, stok dalam kemasan, stok_pcs, dan jumlah transaksi dalam kemasan serta pcs. Temuan lama bahwa pack_size tidak tersedia di konteks sudah tidak berlaku.
+- Koreksi audit: dokumen.js pada main sudah memiliki sanitizeDocumentHtml() berbasis allowlist untuk tag, style, dan skema URL, dan memakainya saat mengisi editor/pratinjau. Catatan lama yang menyatakan sanitasi belum terlihat sudah kedaluwarsa; uji browser khusus sanitizer masih perlu ditambahkan.
+- Batas yang masih ada: Inventory belum mengirim riwayat percakapan antar-request; konteks katalog dan transaksi dibatasi hingga 240 untuk pertanyaan luas/riwayat. safeProviderMessage() di source Dokumen tersedia tetapi tidak dipanggil; pemetaan error saat ini dilakukan inline.
+- Belum ada uji Deno runtime, Gemini end-to-end, atau browser Android/staging. Seluruh tes di atas menggunakan fixture sintetis dan tidak memanggil Gemini/Supabase.
+
+### Status dan batas keselamatan
+
+- PR #7 tetap Draft, target main, mergeable, 55 commit di depan dan 0 tertinggal pada pemeriksaan ini.
+- main tetap pada commit 9372f31d5cd22d2e1a6abebeed3ca0423b2dc31b.
+- Tidak ada perubahan pada Supabase ACTIVE, database/RPC, stok, transaksi, dokumen pengguna, akun, login, izin, secrets, atau konfigurasi produksi. Tidak ada merge, deployment, atau retraining.
