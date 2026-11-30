@@ -56,3 +56,17 @@ test("normalisasi tidak mengubah urutan pencarian exact", () => {
   const items = [{ id: "1", nama: "Kopi Café", varian: "Arabika", kategori: "Minuman" }];
   assert.equal(rankInventoryItems("cafe", items)[0].item.id, "1");
 });
+
+test("kata perintah umum tidak mengalahkan kecocokan nama dan varian", () => {
+  const generic = { id: "generic", nama: "Barang stok umum", varian: "", kategori: "Umum" };
+  const target = { id: "target", nama: "Kabel NYM", varian: "Merah", kategori: "Listrik" };
+  const ranked = rankInventoryItems("tolong tampilkan semua barang stok kabel merah", [generic, target]);
+  assert.equal(ranked[0].item.id, "target");
+  assert.equal(ranked[0].score, 4);
+  assert.equal(ranked[1].score, 0);
+});
+
+test("pertanyaan yang hanya berisi kata perintah tidak memberi skor palsu", () => {
+  const ranked = rankInventoryItems("tolong tampilkan semua barang dan stok", fillers.slice(0, 3));
+  assert.deepEqual(ranked.map(entry => entry.score), [0, 0, 0]);
+});
