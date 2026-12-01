@@ -323,3 +323,22 @@
 - PR #7 tetap Draft, target main, mergeable, 55 commit di depan dan 0 tertinggal pada pemeriksaan ini.
 - main tetap pada commit 9372f31d5cd22d2e1a6abebeed3ca0423b2dc31b.
 - Tidak ada perubahan pada Supabase ACTIVE, database/RPC, stok, transaksi, dokumen pengguna, akun, login, izin, secrets, atau konfigurasi produksi. Tidak ada merge, deployment, atau retraining.
+
+## Siklus 12 — 1 Desember 2026
+
+### Perbaikan pemetaan error provider Gemini pada Dokumen
+
+- Audit head PR #7 menemukan `safeProviderMessage()` sudah didefinisikan di `dokumen-ai/index.ts`, tetapi tidak dipanggil; handler akhir menggandakan pemetaan status HTTP secara inline.
+- Memindahkan pemetaan ke helper murni `supabase/functions/_shared/gemini-provider-error.mjs` dan menghubungkannya ke jalur error akhir `dokumen-ai`.
+- Timeout tetap ditangani lebih dahulu sebagai HTTP 504. Error internal tanpa status provider tetap memakai pesan generik HTTP 502. Status provider yang diketahui dipetakan secara konsisten: invalid key/401/403/404 ke 502 yang aman, 429 tetap 429, dan 5xx menjadi 503.
+- Detail mentah dari provider tidak dikirim ke pengguna; helper hanya menghasilkan pesan yang sudah ditentukan. Nilai API key tidak dibaca, diminta, atau dicatat.
+- Menambahkan `tests/gemini-provider-error.test.mjs`: uji invalid key tanpa membocorkan string sintetis, 401/403, 404, 429, 500/502/503/504, status tak dikenal, serta integrasi import/pemanggilan pada Edge Function.
+- Memperbarui workflow AI regression agar menjalankan suite baru.
+
+### Validasi dan batas
+
+- Perubahan dibuat hanya pada branch `ai/gemini-json-repair-20261120`, PR #7; `main` tidak diubah.
+- Suite baru berisi 10 tes deterministik berbasis Node; hasil CI harus diperiksa setelah workflow berjalan.
+- Belum ada Deno type-check, pemanggilan Gemini nyata, atau staging. Tidak ada perubahan source Supabase ACTIVE.
+- Tidak mengubah database/RPC, stok, transaksi, dokumen pengguna, akun, login, izin, secrets, atau konfigurasi produksi.
+- Tidak ada merge, deployment, atau retraining.
