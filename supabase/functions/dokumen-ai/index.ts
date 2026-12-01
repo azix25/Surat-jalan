@@ -4,6 +4,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildGeminiJsonPrompt, GEMINI_JSON_REPAIR_ATTEMPTS } from "../_shared/gemini-json-repair.mjs";
 import { shouldRetryGeminiHttpStatus } from "../_shared/gemini-http-retry.mjs";
+import { safeGeminiProviderMessage } from "../_shared/gemini-provider-error.mjs";
 import { MAX_DOCUMENT_ITEMS, prepareDocumentModelInput, reconcileDocumentItems } from "../_shared/document-items.mjs";
 
 const corsHeaders = {
@@ -160,24 +161,6 @@ JSON valid saja tanpa markdown:
 {"message":"ringkasan tindakan, data yang perlu dilengkapi, atau pertanyaan klarifikasi","document":{"jenis":"invoice","template":"standar","perusahaan":"","alamatPerusahaan":"","teleponPerusahaan":"","emailPerusahaan":"","penanggungJawab":"","jabatan":"","logoTeks":"","pihak":"","alamatPihak":"","nomorDokumen":"","tanggalDokumen":"","jatuhTempo":"","keterangan":"","pajak":0,"diskon":0,"catatan":"","rincianFormat2":"","items":[{"nama":"","qty":1,"harga":0}]}}
 Pastikan tipe field benar. Pertahankan data yang sudah ada jika tidak diminta berubah. Jika pengguna hanya meminta saran/penjelasan, jangan mengubah data; sampaikan pada message dan pertahankan dokumen sesuai skema.`;
 
-function safeProviderMessage(status: number, detail: string): { error: string; status: number } {
-  let parsed: any = {};
-  try { parsed = JSON.parse(detail); } catch { /* provider may return plain text */ }
-  const message = String(parsed?.error?.message || parsed?.message || detail || "").toLowerCase();
-  if (status === 400 && /api.?key|key not valid|invalid.*key/.test(message))
-    return { error: "API Key Gemini tidak valid. Buat atau salin ulang GEMINI_API_KEY dari Google AI Studio.", status: 502 };
-  if (status === 401 || status === 403)
-    return { error: "Google menolak API Key. Periksa GEMINI_API_KEY dan pastikan Gemini API aktif pada project Google AI Studio.", status: 502 };
-  if (status === 404)
-    return { error: "Model Gemini tidak ditemukan atau belum tersedia untuk API Key ini. Periksa akses model Gemini.", status: 502 };
-  if (status === 429)
-    return { error: "Kuota atau batas permintaan Gemini tercapai. Tunggu kuota pulih lalu coba lagi.", status: 429 };
-  if (status >= 500)
-    return { error: "Layanan Google Gemini sedang bermasalah. Coba lagi beberapa saat.", status: 503 };
-  return { error: "Gemini menolak permintaan. Periksa konfigurasi API Key dan coba lagi.", status: 502 };
-}
-
-
 function isReadOnlyDocumentRequest(instruction: string): boolean {
   const text = String(instruction || "").toLocaleLowerCase("id").trim();
   if (!text) return false;
@@ -316,11 +299,11 @@ Deno.serve(async (req: Request) => {
       if (errorName === "TimeoutError" || /timed out|timeout/i.test(errorMessage)) {
         return json({ error: "Semua model Gemini sedang lambat atau tidak merespons. Tidak ada data yang diubah. Silakan coba lagi beberapa saat." }, 504);
       }
-      if (status === 400 || status === 404) return json({ error: "Permintaan ke Gemini tidak valid atau model belum tersedia untuk API Key ini." }, 502);
-      if (status === 401 || status === 403) return json({ error: "Google menolak API Key. Pengelola perlu memeriksa secret GEMINI_API_KEY di Supabase." }, 502);
-      if (status === 429) return json({ error: "Kuota Gemini sedang mencapai batas pada semua model. Tunggu kuota pulih lalu coba lagi." }, 429);
-      if (status >= 500) return json({ error: "Semua model Gemini sedang sibuk. Silakan coba beberapa saat lagi." }, 503);
-      return json({ error: "Gemini belum menghasilkan data dokumen yang dapat diproses. Coba ulangi perintah." }, 502);
+      if (!Number.isInteger(status) || status <= 0) {
+        return json({ error: "Gemini belum menghasilkan data dokumen yang dapat diproses. Coba ulangi perintah." }, 502);
+      }
+      const safeError = safeGeminiProviderMessage(status, errorMessage);
+      return json({ error: safeError.error }, safeError.status);
     }
 
     // Read-only requests are enforced server-side: Gemini may explain, but cannot mutate the editor document.
