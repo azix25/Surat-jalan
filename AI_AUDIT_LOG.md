@@ -338,7 +338,8 @@
 ### Validasi dan batas
 
 - Perubahan dibuat hanya pada branch `ai/gemini-json-repair-20261120`, PR #7; `main` tidak diubah.
-- Suite baru berisi 10 tes deterministik berbasis Node; hasil CI harus diperiksa setelah workflow berjalan.
+- Suite baru berisi 11 tes deterministik berbasis Node.
+- GitHub Actions run #39 pada 1 Desember 2026: **SUCCESS**. Log job menunjukkan 11/11 tes helper baru lulus; suite gabungan PR #7 berjumlah **85 tes** (24 retry frontend + 7 JSON repair + 15 integritas Dokumen + 8 pencarian typo + 14 retry backend + 6 timeout Dokumen + 11 pemetaan error), 0 gagal.
 - Belum ada Deno type-check, pemanggilan Gemini nyata, atau staging. Tidak ada perubahan source Supabase ACTIVE.
 - Tidak mengubah database/RPC, stok, transaksi, dokumen pengguna, akun, login, izin, secrets, atau konfigurasi produksi.
 - Tidak ada merge, deployment, atau retraining.
