@@ -343,3 +343,13 @@
 - Belum ada Deno type-check, pemanggilan Gemini nyata, atau staging. Tidak ada perubahan source Supabase ACTIVE.
 - Tidak mengubah database/RPC, stok, transaksi, dokumen pengguna, akun, login, izin, secrets, atau konfigurasi produksi.
 - Tidak ada merge, deployment, atau retraining.
+
+### Verifikasi baca-saja Supabase — 1 Desember 2026
+
+- Daftar Edge Functions mengonfirmasi `dokumen-ai` **ACTIVE v50**, source SHA `c0cf4193db4aed34601791c289e4e65c7e6ad06baee0eb09567cd65f2d3ce81b`; `inventory-ai` **ACTIVE v29**, source SHA `9187824dc877f62d1c6d3f0f979f964b17b75ad3b3298625f64412cda4ec6b2d`. Keduanya tetap `verify_jwt=false` dan melakukan validasi sesi manual melalui `auth.getUser`.
+- Kedua fungsi mengurutkan `gemini-3.5-flash-lite` lebih dahulu dan `gemini-3.6-flash` sebagai fallback.
+- Kedua fungsi ACTIVE masih memiliki `attempt < 1` dan `retry < 1`; JSON repair dan retry HTTP yang diusulkan pada PR #7 belum aktif.
+- `dokumen-ai` ACTIVE masih memotong daftar hasil dengan `modelItems.slice(0, 300)`; perlindungan integritas 301+ item di PR #7 belum aktif.
+- `inventory-ai` ACTIVE masih memakai ranking substring token sebelum membatasi konteks 80/240 barang; helper typo-tolerant `inventory-search.mjs` pada PR #7 belum aktif. Batas transaksi tetap 60/240.
+- Prompt Dokumen ACTIVE secara eksplisit menyatakan isi `currentDocument` adalah data, bukan instruksi. Ini adalah instruksi prompt; ketahanan terhadap prompt injection tetap perlu uji staging.
+- Pemeriksaan ini hanya membaca metadata dan source Edge Function. Tidak membaca nilai secret, tidak mengubah Supabase, dan tidak menjalankan request Gemini.
