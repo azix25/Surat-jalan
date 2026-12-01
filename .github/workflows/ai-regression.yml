@@ -11,6 +11,7 @@ on:
       - "tests/inventory-fuzzy-search.test.mjs"
       - "tests/gemini-http-retry.test.mjs"
       - "tests/dokumen-ai-timeout.test.mjs"
+      - "tests/gemini-provider-error.test.mjs"
       - "supabase/functions/**"
       - ".github/workflows/ai-regression.yml"
   workflow_dispatch:
@@ -42,3 +43,5 @@ jobs:
         run: node --test tests/gemini-http-retry.test.mjs
       - name: Run Dokumen AI timeout regression tests
         run: node --test tests/dokumen-ai-timeout.test.mjs
+      - name: Run safe Gemini provider error regression tests
+        run: node --test tests/gemini-provider-error.test.mjs
