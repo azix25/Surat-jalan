@@ -6,6 +6,7 @@ const PRESERVE_ITEM_PATTERN = /\b(?:tetap|pertahankan|jaga)\s+(?:semua\s+)?(?:ba
 const DELETE_PATTERN = /\b(?:hapus|hapuskan|menghapus|hilangkan|menghilangkan|buang|membuang|delete)\b/i;
 const NEGATED_DELETE_PATTERN = /\b(?:jangan|tidak|tanpa)\s+(?:menghapus|hapus|menghilangkan|hilangkan|membuang|buang)\b/i;
 const ADD_PATTERN = /\b(?:tambah(?:kan)?|masukkan|sertakan|buat(?:kan)?|bikin)\s+(?:(?:\d+|satu|dua|tiga|empat|lima|beberapa|sebuah)\s+)?(?:item|rincian|produk|sku|barang(?:\s+(?:baru|tambahan|ke-\d+|\d+))?|(?:pcs|dus|box|karton|batang))\b/i;
+const ITEM_EDIT_PATTERN = /\b(?:ubah|ganti|edit|perbarui|atur|setel|naikkan|turunkan|koreksi)\b.{0,50}\b(?:item|rincian|produk|sku|qty|jumlah|kuantitas|satuan|harga|pcs|dus|box|karton|batang|warna|ukuran|varian|nama\s+barang)\b/i;
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -13,7 +14,7 @@ function isRecord(value) {
 
 export function isDocumentItemMutation(instruction) {
   const text = String(instruction ?? "").toLocaleLowerCase("id").trim();
-  if (!text || ((NO_ITEM_CHANGE_PATTERN.test(text) || PRESERVE_ITEM_PATTERN.test(text)) && !ADD_PATTERN.test(text))) return false;
+  if (!text || ((NO_ITEM_CHANGE_PATTERN.test(text) || PRESERVE_ITEM_PATTERN.test(text)) && !ADD_PATTERN.test(text) && !ITEM_EDIT_PATTERN.test(text))) return false;
   return ITEM_REFERENCE_PATTERN.test(text) || ADD_PATTERN.test(text) || (DELETE_PATTERN.test(text) && /\bbarang\b/i.test(text));
 }
 
