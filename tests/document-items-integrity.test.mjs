@@ -195,3 +195,24 @@ test("penambahan item harus eksplisit, bukan sekadar mengisi field dokumen", () 
   assert.equal(explicitAddition.ok, true);
   assert.equal(explicitAddition.items.length, 2);
 });
+
+
+test("larangan menghapus item tidak membatalkan perubahan qty yang eksplisit", () => {
+  const instruction = "Jangan hapus item lama, ubah qty menjadi 2 pcs";
+  assert.equal(isDocumentItemMutation(instruction), true);
+
+  const source = makeItems(2);
+  const prepared = prepareDocumentModelInput({ items: source }, instruction, { readOnly: false });
+  assert.equal(prepared.ok, true);
+  assert.equal(prepared.itemMutation, true);
+
+  const model = source.map(item => ({ ...item, qty: "2 pcs" }));
+  const result = reconcileDocumentItems({
+    sourceItems: source,
+    modelItems: model,
+    instruction,
+    itemMutation: true,
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.items.map(item => item.qty), ["2 pcs", "2 pcs"]);
+});
