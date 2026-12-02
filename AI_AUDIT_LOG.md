@@ -353,3 +353,12 @@
 - `inventory-ai` ACTIVE masih memakai ranking substring token sebelum membatasi konteks 80/240 barang; helper typo-tolerant `inventory-search.mjs` pada PR #7 belum aktif. Batas transaksi tetap 60/240.
 - Prompt Dokumen ACTIVE secara eksplisit menyatakan isi `currentDocument` adalah data, bukan instruksi. Ini adalah instruksi prompt; ketahanan terhadap prompt injection tetap perlu uji staging.
 - Pemeriksaan ini hanya membaca metadata dan source Edge Function. Tidak membaca nilai secret, tidak mengubah Supabase, dan tidak menjalankan request Gemini.
+
+
+## 2 Desember 2026 — Perketat klasifikasi perubahan rincian Dokumen
+
+- Audit terhadap `document-items.mjs` menemukan bahwa kata umum `barang` ikut dianggap sebagai target rincian. Perintah non-item seperti “Ubah alamat penerima barang” atau “Isi alamat pengiriman barang” dapat salah diklasifikasikan sebagai perubahan item dan, pada dokumen lebih dari 300 rincian, ditolak meskipun pengguna hanya meminta perubahan alamat.
+- Deteksi target kini memerlukan istilah item/field yang lebih spesifik (mis. `item`, `qty`, `harga`, `nama barang`, `barang baru`) atau pola penghapusan/penambahan yang jelas. Kata umum `isi` tidak lagi dianggap bukti penambahan item.
+- Penambahan item dikenali dari pola eksplisit seperti “tambahkan satu item baru”, “tambah 2 pcs”, atau “masukkan barang baru”; “tambahkan harga barang” tidak cukup untuk mengizinkan model menambah baris.
+- Menambahkan dua tes regresi: alamat pengiriman dengan 301 item tetap dipertahankan tanpa mengirim daftar item ke Gemini; keluaran model yang menambah baris saat instruksi hanya meminta harga ditolak.
+- Tes otomatis dan CI menunggu run baru setelah commit ini. Perubahan hanya pada branch PR #7; tidak ada perubahan produksi, database, dokumen pengguna, atau data inventaris.
