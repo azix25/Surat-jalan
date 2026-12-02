@@ -1,11 +1,11 @@
 export const MAX_DOCUMENT_ITEMS = 300;
 
-const ITEM_REFERENCE_PATTERN = /\b(?:barang|brg|item|rincian|produk|sku|qty|jumlah|kuantitas|satuan|harga|pcs|dus|box|karton|batang|warna|ukuran|varian)\b|\bkolom\s+tambahan\b/i;
+const ITEM_REFERENCE_PATTERN = /\b(?:item|rincian|produk|sku|qty|jumlah|kuantitas|satuan|harga|pcs|dus|box|karton|batang|warna|ukuran|varian|nama\s+barang|daftar\s+barang|barang\s+(?:baru|lama|ke-\d+|\d+|[a-z][a-z0-9-]{2,}))\b|\bkolom\s+tambahan\b/i;
 const NO_ITEM_CHANGE_PATTERN = /\b(?:jangan|tidak|tanpa)\s+(?:mengubah|ubah|merubah|mengedit|edit|menambah|tambah|menghapus|hapus|menghilangkan|hilangkan)\s+(?:daftar\s+)?(?:barang|brg|item|rincian|produk|sku|qty|jumlah|kuantitas|satuan|harga|pcs|dus|box|karton|batang|warna|ukuran|varian)\b/i;
 const PRESERVE_ITEM_PATTERN = /\b(?:tetap|pertahankan|jaga)\s+(?:semua\s+)?(?:barang|brg|item|rincian|produk|sku|qty|jumlah|kuantitas|satuan|harga|pcs|dus|box|karton|batang|warna|ukuran|varian)\b/i;
 const DELETE_PATTERN = /\b(?:hapus|hapuskan|menghapus|hilangkan|menghilangkan|buang|membuang|delete)\b/i;
 const NEGATED_DELETE_PATTERN = /\b(?:jangan|tidak|tanpa)\s+(?:menghapus|hapus|menghilangkan|hilangkan|membuang|buang)\b/i;
-const ADD_PATTERN = /\b(?:buat|buatkan|bikin|tambah|tambahkan|masukkan|sertakan|cantumkan|isi)\b/i;
+const ADD_PATTERN = /\b(?:tambah(?:kan)?|masukkan|sertakan|buat(?:kan)?|bikin)\s+(?:(?:\d+|satu|dua|tiga|empat|lima|beberapa|sebuah)\s+)?(?:item|rincian|produk|sku|barang(?:\s+(?:baru|tambahan|ke-\d+|\d+))?|(?:pcs|dus|box|karton|batang))\b/i;
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -14,7 +14,7 @@ function isRecord(value) {
 export function isDocumentItemMutation(instruction) {
   const text = String(instruction ?? "").toLocaleLowerCase("id").trim();
   if (!text || ((NO_ITEM_CHANGE_PATTERN.test(text) || PRESERVE_ITEM_PATTERN.test(text)) && !ADD_PATTERN.test(text))) return false;
-  return ITEM_REFERENCE_PATTERN.test(text);
+  return ITEM_REFERENCE_PATTERN.test(text) || ADD_PATTERN.test(text) || (DELETE_PATTERN.test(text) && /\bbarang\b/i.test(text));
 }
 
 function hasExplicitDeleteIntent(instruction) {
