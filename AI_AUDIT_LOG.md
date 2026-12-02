@@ -362,3 +362,6 @@
 - Penambahan item dikenali dari pola eksplisit seperti “tambahkan satu item baru”, “tambah 2 pcs”, atau “masukkan barang baru”; “tambahkan harga barang” tidak cukup untuk mengizinkan model menambah baris.
 - Menambahkan dua tes regresi: alamat pengiriman dengan 301 item tetap dipertahankan tanpa mengirim daftar item ke Gemini; keluaran model yang menambah baris saat instruksi hanya meminta harga ditolak.
 - Tes otomatis dan CI menunggu run baru setelah commit ini. Perubahan hanya pada branch PR #7; tidak ada perubahan produksi, database, dokumen pengguna, atau data inventaris.
+
+- Uji campuran juga menemukan bahwa frasa “Jangan hapus item lama, ubah qty menjadi 2 pcs” sebelumnya salah dianggap tidak mengubah item karena negasi “jangan hapus” menutup seluruh klasifikasi. Guard kini tetap mengizinkan perubahan field item yang eksplisit tanpa menganggap larangan penghapusan sebagai izin menghapus; satu tes regresi tambahan memverifikasi alur prepare/reconcile.
+- Run #42 mengonfirmasi dua tes klasifikasi sebelumnya lulus (total suite saat itu 87 tes). Tes campuran negasi yang baru ditambahkan menunggu CI berikutnya.
