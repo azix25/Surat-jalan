@@ -149,3 +149,49 @@ test("dokumen-ai mengeluarkan items dari prompt non-item dan memvalidasi hasil s
   assert.match(source, /doc\.items = itemResult\.items/);
   assert.doesNotMatch(source, /modelItems\.slice\(0,\s*300\)/);
 });
+
+
+test("alamat pengiriman yang menyebut barang tidak dianggap sebagai perubahan rincian", () => {
+  const source = { items: makeItems(301) };
+  for (const instruction of ["Ubah alamat penerima barang", "Isi alamat pengiriman barang"]) {
+    assert.equal(isDocumentItemMutation(instruction), false);
+    const prepared = prepareDocumentModelInput(source, instruction, { readOnly: false });
+    assert.equal(prepared.ok, true);
+    assert.equal(prepared.itemMutation, false);
+    assert.equal("items" in prepared.document, false);
+    const result = reconcileDocumentItems({
+      sourceItems: source.items,
+      modelItems: makeItems(302),
+      instruction,
+      itemMutation: false,
+    });
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.items, source.items);
+  }
+});
+
+test("penambahan item harus eksplisit, bukan sekadar mengisi field dokumen", () => {
+  assert.equal(isDocumentItemMutation("Tambahkan satu item baru: Kabel"), true);
+  assert.equal(isDocumentItemMutation("Tambah 2 pcs kabel"), true);
+  assert.equal(isDocumentItemMutation("Tambahkan harga barang"), true);
+  assert.equal(isDocumentItemMutation("Isi alamat pengiriman barang"), false);
+
+  const source = makeItems(1);
+  const accidentalAddition = reconcileDocumentItems({
+    sourceItems: source,
+    modelItems: makeItems(2),
+    instruction: "Tambahkan harga barang",
+    itemMutation: true,
+  });
+  assert.equal(accidentalAddition.ok, false);
+  assert.match(accidentalAddition.error, /tanpa perintah penambahan/i);
+
+  const explicitAddition = reconcileDocumentItems({
+    sourceItems: source,
+    modelItems: makeItems(2),
+    instruction: "Tambahkan satu item baru: Kabel",
+    itemMutation: true,
+  });
+  assert.equal(explicitAddition.ok, true);
+  assert.equal(explicitAddition.items.length, 2);
+});
