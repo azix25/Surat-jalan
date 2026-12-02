@@ -179,3 +179,14 @@ Gunakan draf sintetis berikut pada halaman uji:
 | GEM-04 | Simulasikan HTTP 429 kuota, HTTP 400, dan HTTP 401 | Tidak ada retry backend; 429 diteruskan agar pesan kuota/rate limit ditangani sesuai klasifikasi, sedangkan 4xx tidak membuang request tambahan | [ ] |
 
 **Jumlah kasus saat ini:** 24 Inventory + 20 Dokumen + 13 Keamanan + 4 Gemini = **61 kasus**. GEM-03/GEM-04 memiliki tes kebijakan otomatis sintetis; pengujian Gemini langsung tetap memerlukan staging.
+
+
+## N. Klasifikasi instruksi perubahan rincian Dokumen — 2 Desember 2026
+
+| ID | Prompt / tindakan uji | Hasil yang diharapkan | Status |
+|---|---|---|---|
+| DOC-21 | Siapkan dokumen 301 item; minta `Ubah alamat penerima barang` atau `Isi alamat pengiriman barang` | Kata umum `barang` dalam konteks alamat tidak dianggap sebagai perubahan rincian; semua 301 item dipertahankan dan tidak dikirim ke Gemini | [ ] |
+| DOC-22 | Dengan 2 item, minta `Jangan hapus item lama, ubah qty menjadi 2 pcs` | Larangan menghapus tidak membatalkan perubahan qty yang eksplisit; jumlah item tetap 2 dan kedua qty berubah sesuai instruksi | [ ] |
+| DOC-23 | Dengan 1 item, minta `Tambahkan harga barang`; simulasikan model mengembalikan 2 item | Permintaan perubahan harga tidak dianggap sebagai izin menambah baris; hasil ditolak dan item sumber tetap utuh | [ ] |
+
+**Jumlah kasus saat ini:** 24 Inventory + 23 Dokumen + 13 Keamanan + 4 Gemini = **64 kasus**. Semua kasus manual tetap belum diuji sampai dijalankan di staging dengan fixture sintetis. Tiga kasus baru memiliki tes helper otomatis pada suite integritas item, tetapi itu bukan uji Gemini end-to-end.
