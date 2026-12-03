@@ -2,48 +2,50 @@
 
 ## Mesin AI
 
-- **AI Dokumen** dan **AI Inventory** menggunakan Gemini API melalui Supabase Edge Functions.
-- Model teks yang dikonfigurasi pada audit 15 November 2026: `gemini-3.8-flash`.
-- Fungsi backend: `dokumen-ai` dan `inventory-ai`.
-- **Tidak menggunakan DeepSeek atau Ollama.**
-- Transkripsi perintah suara pada AI Dokumen adalah jalur terpisah: bila secret Cloudflare tersedia, audio ditranskripsikan oleh Cloudflare Workers AI Whisper Large v3 Turbo. Teks hasil transkripsi kemudian diteruskan ke AI Dokumen yang menggunakan Gemini.
+- **AI Dokumen** dan **AI Inventory** menggunakan Gemini API melalui Supabase Edge Functions: `dokumen-ai` dan `inventory-ai`.
+- ID model utama dan fallback **tidak ditetapkan oleh dokumen ini**. Nilai yang benar adalah konfigurasi pada source Edge Function yang sedang berstatus ACTIVE di proyek Supabase yang digunakan aplikasi.
+- Saat melakukan audit, catat nama fungsi, versi ACTIVE, waktu pemeriksaan, dan hash source. Jangan menyimpulkan model aktif dari nomor versi dokumen, riwayat PR, atau snapshot repository yang belum dibandingkan dengan source ACTIVE.
+- Perubahan ID model hanya boleh dilakukan melalui perubahan backend yang direview dan deployment terpisah. Dokumen ini bukan instruksi untuk mengganti model.
+- Jalur AI teks menggunakan Gemini; jangan menambahkan provider alternatif tanpa persetujuan eksplisit.
+- Transkripsi perintah suara, bila tersedia, adalah jalur terpisah dari penalaran AI Dokumen. Verifikasi provider transkripsi dari konfigurasi aktif sebelum mendokumentasikannya; jangan menganggap provider transkripsi sebagai model AI teks.
 
 ## Secret server
 
-Di Supabase Dashboard → Edge Functions → Secrets, pastikan tersedia:
+Secret provider harus tetap berada di lingkungan server/Edge Function. Jangan menyimpan Gemini API Key, token provider, atau secret server di HTML, JavaScript browser, repository, log, fixture, maupun contoh dokumentasi.
 
-- `GEMINI_API_KEY` — wajib untuk AI Dokumen dan AI Inventory.
-- `AI_ACCESS_CODE` — kode akses AI yang dimasukkan pengguna.
-- `CLOUDFLARE_ACCOUNT_ID` dan `CLOUDFLARE_API_TOKEN` — opsional, hanya untuk transkripsi suara.
-
-Jangan simpan Gemini API Key, Cloudflare API Token, atau secret server di HTML, JavaScript, atau repository. Jangan masukkan API Key ke kolom kode akses pengguna.
+Jangan meminta pengguna mengirim API key/token ke percakapan. Untuk pemeriksaan konfigurasi, cukup verifikasi keberadaan nama secret tanpa membaca atau menampilkan nilainya.
 
 ## Pengaturan pengguna
 
 1. Masuk ke AZX Office atau AZX Inventory.
-2. Pada penggunaan AI pertama di browser/perangkat tersebut, masukkan `AI_ACCESS_CODE` dari pengelola.
-3. Kode akses disimpan pada localStorage browser dan dipakai bersama oleh modul Dokumen dan Inventory pada origin yang sama.
-4. Jika kode ditolak atau diganti pengelola, masukkan kode terbaru saat diminta.
-
-Catatan: penyimpanan lokal berlaku pada browser/perangkat dan domain yang sama. Menghapus data situs/browser akan menghapus kode tersimpan. Kode akses yang tersimpan di browser bukan pengganti autentikasi akun.
+2. Jika aplikasi meminta kode akses AI, masukkan kode yang disediakan pengelola.
+3. Perlakukan kode akses yang tersimpan di browser sebagai mekanisme akses aplikasi, bukan pengganti autentikasi akun dan pemeriksaan otorisasi di backend.
+4. Jika kode ditolak atau diganti pengelola, ikuti alur pembaruan kode yang disediakan aplikasi.
 
 ## Cara menggunakan AI Dokumen
 
 1. Pilih jenis dan format dokumen.
-2. Tulis instruksi bahasa Indonesia atau gunakan mikrofon.
-3. Periksa kembali identitas, tanggal, nomor, rincian, satuan, dan nominal.
-4. Simpan atau cetak hanya setelah hasil diperiksa. AI menghasilkan draf; AI tidak boleh dianggap sebagai persetujuan otomatis untuk menyimpan atau mencetak dokumen.
+2. Tulis instruksi bahasa Indonesia yang menyebut bagian yang ingin diubah. Untuk instruksi ambigu, AI seharusnya meminta klarifikasi.
+3. Periksa identitas, tanggal, nomor, rincian, satuan, dan nominal.
+4. Simpan atau cetak hanya setelah hasil diperiksa. AI menghasilkan draf; respons AI bukan persetujuan otomatis untuk menyimpan atau mencetak dokumen.
+5. Perubahan non-item tidak boleh menghilangkan atau mengubah rincian barang yang tidak diminta.
 
 ## Cara menggunakan AI Inventory
 
-- Ajukan pertanyaan stok dengan kode, nama, warna, varian, atau periode tanggal.
-- Periksa kode SKU, varian, satuan, dan angka sebelum mengambil keputusan operasional.
+- Ajukan pertanyaan dengan kode/SKU, nama, varian, satuan, dan rentang tanggal bila relevan.
+- Periksa SKU, varian, satuan dasar/kemasan, dan angka terhadap data sumber sebelum mengambil keputusan operasional.
+- Jika hasil pencarian ambigu atau konteks yang tersedia tidak lengkap, AI harus menyebut keterbatasan atau meminta klarifikasi, bukan menebak.
 - Fitur AI Search ditujukan untuk membaca dan menjelaskan data; pencarian AI tidak boleh membuat atau mengubah transaksi stok.
+
+## Pengujian dan audit
+
+- Jalankan pengujian dengan data sintetis pada staging. Jangan memakai data pelanggan, dokumen nyata, token, atau secret dalam fixture.
+- Tes unit/sintetis tidak dihitung sebagai uji Gemini end-to-end. Catat status **BELUM DIUJI** bila Gemini, Deno, browser, atau staging belum benar-benar dijalankan.
+- Setelah perubahan prompt, konteks, validasi, atau kode, jalankan kasus regresi terkait dan periksa bahwa data sumber tidak berubah.
+- Untuk setiap audit model, catat waktu dan bukti source ACTIVE yang diperiksa. Bila akses ke Supabase tidak tersedia, nyatakan versi/model aktif **belum terverifikasi**.
 
 ## Kuota dan pembelajaran
 
-- Kuota serta batas permintaan teks mengikuti akun dan kebijakan Gemini API.
-- Kuota transkripsi suara, jika digunakan, mengikuti akun Cloudflare.
+- Kuota serta batas permintaan mengikuti akun dan kebijakan Gemini API.
 - Percakapan tidak otomatis melatih ulang Gemini secara permanen. Peningkatan AZX dilakukan melalui prompt, konteks, validasi, evaluasi, dan kode aplikasi.
 - Jangan menggunakan isi dokumen, data pribadi, token, atau API Key sebagai contoh pelatihan. Gunakan data sintetis untuk pengujian regresi.
-
