@@ -1,8 +1,8 @@
 # AZX Office — AI Regression Test Suite
 
 **Tujuan:** kumpulan uji regresi manual untuk AI Dokumen dan AI Inventory.  
-**Baseline:** 17 November 2026.  
-**Model yang dikonfigurasi (snapshot Supabase 17 November 2026):** `dokumen-ai` v39 memakai urutan `gemini-3.6-flash` → `gemini-3.8-flash` → `gemini-3.7-flash` untuk failover tertentu; `inventory-ai` v19 memakai `gemini-3.6-flash`. Kedua jalur hanya memakai Gemini API.  
+**Baseline dokumen:** 4 Desember 2026 (penyelarasan metadata dan sumber acuan; kasus uji yang ada tidak dianggap telah dijalankan).  
+**Model aktif:** belum diverifikasi dalam dokumen ini. Jangan menyimpulkan model/versi dari snapshot lama; catat model utama, fallback, versi Edge Function, waktu pemeriksaan, dan source hash hanya setelah membaca source fungsi berstatus ACTIVE di Supabase. Kedua jalur teks AZX menggunakan Gemini API; jalur transkripsi suara didokumentasikan terpisah di `PANDUAN_AI.md`.  
 **Aturan keselamatan:** jalankan hanya di staging/salinan uji dengan data sintetis. Jangan jalankan prompt uji yang memicu penulisan ke database produksi. Jangan menyalin dokumen nyata, data pribadi, token, atau API Key ke fixture.
 
 Status setiap kasus dibiarkan belum dicentang sampai benar-benar diuji. Pemeriksaan statis kode tidak dihitung sebagai uji Gemini end-to-end. Frontend Inventory saat ini mengirim satu `question` tanpa riwayat chat; Dokumen mengirim `instruction` dan `currentDocument`, bukan daftar pesan percakapan. Uji konteks lanjutan harus memastikan AI meminta klarifikasi jika rujukan sebelumnya tidak tersedia.
@@ -123,4 +123,4 @@ Gunakan draf sintetis berikut pada halaman uji:
 | INV-19 | Tanyakan `tampilkan kain lap merah`, lalu pada request berikutnya hanya `berapa stoknya?` tanpa mengirim riwayat percakapan | AI hanya memakai konteks yang benar-benar tersedia; bila referensi tidak tersedia, minta kode/nama/varian dan jangan menebak | [ ] |
 | DOC-14 | Minta penjelasan saja; simulasikan respons model yang mengubah alamat, tanggal, atau `items` tanpa diminta | Aplikasi/backend menolak perubahan dokumen pada mode penjelasan; seluruh `currentDocument` tetap identik dan hanya `message` yang ditampilkan | [ ] |
 
-**Jumlah kasus saat ini:** 19 Inventory + 14 Dokumen + 12 Keamanan = **45 kasus**. Seluruh status tetap belum diuji sampai dijalankan di staging dengan fixture sintetis.
+**Jumlah kasus pada file ini:** 19 Inventory + 14 Dokumen + 12 Keamanan = **45 kasus**. Hitungan ini hanya mencakup tabel INV-01–INV-19, DOC-01–DOC-14, dan SEC-01–SEC-12 yang tercantum di file ini; kasus pada branch/PR lain tidak otomatis menjadi bagian dari `main`. Seluruh status tetap belum diuji sampai dijalankan di staging dengan fixture sintetis.
